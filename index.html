@@ -32,7 +32,7 @@
     button.active { background: #2563eb; }
     .chart-wrap { flex: 1; min-height: 220px; position: relative; width: 100%; direction: ltr; }
     #chart { position: absolute; inset: 0; }
-    .mtf-dash { position: absolute; bottom: 26px; left: 6px; z-index: 5; background: rgba(19, 23, 34, 0.92); border: 1px solid #475569; border-radius: 6px; font-size: 9.5px; width: 162px; overflow: hidden; direction: ltr; }
+    .mtf-dash { position: absolute; bottom: 26px; left: 6px; z-index: 5; background: rgba(19, 23, 34, 0.93); border: 1px solid #475569; border-radius: 6px; font-size: 9.5px; width: 170px; overflow: hidden; direction: ltr; }
     .mtf-dash table { width: 100%; border-collapse: collapse; }
     .mtf-dash td { padding: 1.5px 5px; border: 1px solid #334155; }
     .card-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -99,14 +99,14 @@
         <button id="btnGl" onclick="renderBrokers('global')">نړیوال</button>
       </div>
       <div class="card-list" id="brokerList"></div>
-      <div style="padding:0 12px 12px;font-size:11px;color:#94a3b8;">یادونه: دا لینکونه Affiliate / Partner لینکونه دي. سیګنالونه یوازې د تخنیکي شننې لپاره دي او د ګټې تضمین نه کوي.</div>
+      <div style="padding:0 12px 12px;font-size:11px;color:#94a3b8;">یادونه: کله چې رسمي Affiliate / Partner لینکونه چمتو شي، همدلته به فعال شي. سیګنالونه یوازې د تخنیکي شننې لپاره دي.</div>
     </section>
 
     <section id="pg-account" class="page">
       <div class="card-list">
         <div class="card" style="flex-direction:column;align-items:stretch;gap:8px;">
           <div style="font-weight:bold;">د Pro / Partner لاسرسي فعالول</div>
-          <div style="font-size:12px;color:#cbd5e1;">که زموږ د بروکر یا فنډ شرکت له لینک څخه مو حساب جوړ کړی، خپل Account ID دلته ثبت کړئ څو ژوندي ENTRY / SL / TP کچې درته خلاصې شي:</div>
+          <div style="font-size:12px;color:#cbd5e1;">د ازموینې یا د همکار بروکر له حساب وروسته خپل Account ID دلته ثبت کړئ څو ژوندي ENTRY / SL / TP کچې درته خلاصې شي:</div>
           <input id="partnerIdInput" placeholder="Broker / Prop Account ID" />
           <button onclick="activatePartner()" style="background:#2563eb;padding:9px;">د ID ثبتول</button>
         </div>
@@ -122,22 +122,25 @@
     <button data-pg="pg-account">Account</button>
   </nav>
   <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
     const markets = [
-      { label: 'XAUUSD (PAXG)', feed: 'PAXGUSDT', decimals: 2 },
-      { label: 'EURUSD (EURUSDT)', feed: 'EURUSDT', decimals: 5 },
-      { label: 'GBPUSD (GBPUSDT)', feed: 'GBPUSDT', decimals: 5 },
-      { label: 'BTCUSD (BTCUSDT)', feed: 'BTCUSDT', decimals: 2 }
+      { label: 'XAUUSD (PAXG)', feed: 'PAXGUSDT', decimals: 2, scale: 1.0 },
+      { label: 'EURUSD (EURUSDT)', feed: 'EURUSDT', decimals: 5, scale: 0.88 },
+      { label: 'GBPUSD (GBPUSDT)', feed: 'GBPUSDT', decimals: 5, scale: 0.88 },
+      { label: 'BTCUSD (BTCUSDT)', feed: 'BTCUSDT', decimals: 2, scale: 1.0 }
     ];
 
-    const demoHost = 'example' + '.' + 'com';
     const brokers = {
       af: [
-        { name: 'Partner Broker 1 (AF)', info: 'Forex & Gold • MT4/MT5', url: ['https:/', demoHost, '?ref=POPAL&sub=af'].join('/') },
-        { name: 'Partner Prop Firm 1 (AF)', info: 'Funded Account', url: ['https:/', demoHost, '?ref=POPAL&sub=af_prop'].join('/') }
+        { name: 'Broker 1 (Afghanistan)', info: 'لینک ژر اضافه کېږي', url: '' },
+        { name: 'Prop Firm 1 (Afghanistan)', info: 'لینک ژر اضافه کېږي', url: '' }
       ],
       global: [
-        { name: 'Partner Broker Global', info: 'Low Spread • Global', url: ['https:/', demoHost, '?ref=POPAL&sub=global'].join('/') },
-        { name: 'Partner Prop Firm Global', info: 'Challenge & Funded', url: ['https:/', demoHost, '?ref=POPAL&sub=global_prop'].join('/') }
+        { name: 'Broker 1 (Global)', info: 'لینک ژر اضافه کېږي', url: '' },
+        { name: 'Prop Firm 1 (Global)', info: 'لینک ژر اضافه کېږي', url: '' }
       ]
     };
 
@@ -150,6 +153,10 @@
     let curTf = '15m';
     let ws = null;
     let isPro = Boolean(localStorage.getItem('popalPartnerId'));
+    const apiHost = 'api' + '.' + 'binance' + '.' + 'com';
+    const wsHost = 'stream' + '.' + 'binance' + '.' + 'com:9443';
+    const apiBase = ['https:/', apiHost, 'api', 'v3', 'klines'].join('/');
+    const wsBase = ['wss:/', wsHost, 'ws', ''].join('/');
 
     function updateBadge() {
       const b = document.getElementById('planBadge');
@@ -163,7 +170,7 @@
       localStorage.setItem('popalPartnerId', v);
       isPro = true;
       updateBadge();
-      updateDash();
+      refreshMTF();
     }
 
     function renderMarkets() {
@@ -178,15 +185,15 @@
     function renderBrokers(region) {
       document.getElementById('btnAf').classList.toggle('active', region === 'af');
       document.getElementById('btnGl').classList.toggle('active', region === 'global');
-      document.getElementById('brokerList').innerHTML = brokers[region].map(b => `
+      document.getElementById('brokerList').innerHTML = brokers[region].map(b => b.url ? `
         <a class="card" href="${b.url}" target="_blank" rel="noopener" style="color:#fff;text-decoration:none;">
-          <div>
-            <div style="font-weight:bold;">${b.name}</div>
-            <div style="font-size:11px;color:#94a3b8;">${b.info}</div>
-          </div>
-          <div style="color:#facc15;font-size:12px;">Affiliate ↗</div>
-        </a>
-      `).join('');
+          <div><div style="font-weight:bold;">${b.name}</div><div style="font-size:11px;color:#94a3b8;">${b.info}</div></div>
+          <div style="color:#facc15;font-size:12px;">Partner ↗</div>
+        </a>` : `
+        <div class="card">
+          <div><div style="font-weight:bold;">${b.name}</div><div style="font-size:11px;color:#94a3b8;">${b.info}</div></div>
+          <div style="color:#64748b;font-size:11px;">ژر راځي</div>
+        </div>`).join('');
     }
 
     function renderHistory() {
@@ -197,23 +204,89 @@
         </div>
       `).join('');
     }
-
-    function updateDash(lastClose) {
-      const fmt = (v) => v.toFixed(curMarket.decimals);
-      document.getElementById('d-ai').textContent = isPro ? 'AI: Live' : 'AI: Locked';
-      document.getElementById('d-sess').textContent = 'ASIA/KABUL';
-      if (isPro && lastClose) {
-        document.getElementById('d-en').textContent = fmt(lastClose);
-      } else if (!isPro) {
-        document.getElementById('d-en').textContent = 'PRO';
-        document.getElementById('d-sl').textContent = 'PRO';
-        document.getElementById('d-tp1').textContent = 'PRO';
-        document.getElementById('d-tp2').textContent = 'PRO';
-      }
+    function emaArr(vals, p) {
+      const k = 2 / (p + 1);
+      let e = vals[0];
+      return vals.map((v, i) => (e = i === 0 ? v : v * k + e * (1 - k)));
     }
 
-    let chart = null;
-    let series = null;
+    function atrVal(bars, p = 14) {
+      if (bars.length < p + 2) return 0;
+      let sum = 0;
+      for (let i = bars.length - p; i < bars.length; i++) {
+        const pc = bars[i - 1].close;
+        sum += Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - pc), Math.abs(bars[i].low - pc));
+      }
+      return sum / p;
+    }
+
+    function evalTf(bars, sw, ob) {
+      if (bars.length < 60) return 0;
+      const closes = bars.map(b => b.close);
+      const last = bars[bars.length - 1];
+      const e9 = emaArr(closes, 9).pop();
+      const e21 = emaArr(closes, 21).pop();
+      const e50 = emaArr(closes, 50).pop();
+      const hiSw = Math.max(...bars.slice(-sw - 1, -1).map(b => b.high));
+      const loSw = Math.min(...bars.slice(-sw - 1, -1).map(b => b.low));
+      const hiOb = Math.max(...bars.slice(-ob - 1, -1).map(b => b.high));
+      const loOb = Math.min(...bars.slice(-ob - 1, -1).map(b => b.low));
+      const bull = (last.close > hiSw ? 2 : 0) + (last.close > hiOb ? 1 : 0) + (e9 > e21 ? 2 : 0) + (last.close > e50 ? 2 : 0);
+      const bear = (last.close < loSw ? 2 : 0) + (last.close < loOb ? 1 : 0) + (e9 < e21 ? 2 : 0) + (last.close < e50 ? 2 : 0);
+      return bull >= 5 ? 1 : bear >= 5 ? -1 : 0;
+    }
+
+    function setCell(id, dir) {
+      const el = document.getElementById(id);
+      el.textContent = dir === 1 ? 'STRONG BUY' : dir === -1 ? 'STRONG SELL' : 'WAIT';
+      el.style.background = dir === 1 ? '#15803d' : dir === -1 ? '#b91c1c' : '#334155';
+      el.style.color = '#fff';
+    }
+
+    async function refreshMTF(curBars) {
+      try {
+        const tfs = [['5m', 'd-5m', 14, 9], ['15m', 'd-15m', 19, 10], ['30m', 'd-30m', 20, 12], ['1h', 'd-1h', 22, 15], ['4h', 'd-4h', 28, 18]];
+        const resList = await Promise.all(tfs.map(([tf]) => fetch(`${apiBase}?symbol=${curMarket.feed}&interval=${tf}&limit=80`).then(r => r.json())));
+        let buyC = 0, sellC = 0;
+        resList.forEach((raw, i) => {
+          const bars = raw.map(k => ({ high: +k[2], low: +k[3], close: +k[4] }));
+          const d = evalTf(bars, tfs[i][2], tfs[i][3]);
+          if (d === 1) buyC++;
+          if (d === -1) sellC++;
+          setCell(tfs[i][1], d);
+        });
+        const conf = Math.min(98, Math.round((Math.max(buyC, sellC) / 5) * 80 + 10));
+        document.getElementById('d-ai').textContent = `AI: ${conf}%`;
+        const sigEl = document.getElementById('d-sig');
+        const dir = buyC >= 4 ? 1 : sellC >= 4 ? -1 : 0;
+        sigEl.textContent = dir === 1 ? `AI BUY (${buyC}/5)` : dir === -1 ? `AI SELL (${sellC}/5)` : 'WAIT';
+        sigEl.style.background = dir === 1 ? '#15803d' : dir === -1 ? '#b91c1c' : '#c2410c';
+
+        const active = curBars && curBars.length ? curBars : resList[1].map(k => ({ high: +k[2], low: +k[3], close: +k[4] }));
+        const atr = atrVal(active, 14);
+        const lastP = active[active.length - 1].close;
+        const pwr = lastP > 0 ? Math.min(60, (atr / lastP) * 10000).toFixed(1) : '--';
+        document.getElementById('d-adx').textContent = Number(pwr) >= 15 ? `STRONG (${pwr})` : `WEAK (${pwr})`;
+
+        const kabulHr = (new Date().getUTCHours() + 4.5) % 24;
+        const inSess = kabulHr >= 12.5 && kabulHr <= 22;
+        document.getElementById('d-sess').textContent = inSess ? 'ACTIVE (KABUL)' : 'SLOW (KABUL)';
+
+        const fmt = (v) => v.toFixed(curMarket.decimals);
+        if (!isPro) {
+          ['d-en', 'd-sl', 'd-tp1', 'd-tp2'].forEach(id => { document.getElementById(id).textContent = 'PRO'; });
+        } else if (dir !== 0 && atr > 0) {
+          document.getElementById('d-en').textContent = fmt(lastP);
+          document.getElementById('d-sl').textContent = fmt(lastP - dir * atr * 1.8 * curMarket.scale);
+          document.getElementById('d-tp1').textContent = fmt(lastP + dir * atr * 2.5 * curMarket.scale);
+          document.getElementById('d-tp2').textContent = fmt(lastP + dir * atr * 3.8 * curMarket.scale);
+        } else {
+          ['d-en', 'd-sl', 'd-tp1', 'd-tp2'].forEach(id => { document.getElementById(id).textContent = '---'; });
+        }
+      } catch (e) {}
+    }
+
+    let chart = null, series = null;
     const wrap = document.getElementById('chartWrap');
 
     function initChart() {
@@ -240,25 +313,18 @@
     }
 
     async function loadChart() {
-      if (!initChart()) {
-        setTimeout(loadChart, 250);
-        return;
-      }
+      if (!initChart()) { setTimeout(loadChart, 250); return; }
       if (ws) ws.close();
       resizeChart();
       document.getElementById('activePair').textContent = curMarket.label;
       series.applyOptions({ priceFormat: { type: 'price', precision: curMarket.decimals, minMove: Number((10 ** -curMarket.decimals).toFixed(curMarket.decimals)) } });
-      const apiHost = 'api' + '.' + 'binance' + '.' + 'com';
-      const wsHost = 'stream' + '.' + 'binance' + '.' + 'com:9443';
-      const apiBase = ['https:/', apiHost, 'api', 'v3', 'klines'].join('/');
-      const wsBase = ['wss:/', wsHost, 'ws', ''].join('/');
       try {
         const res = await fetch(`${apiBase}?symbol=${curMarket.feed}&interval=${curTf}&limit=250`);
         const raw = await res.json();
         const bars = raw.map(k => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
         series.setData(bars);
         chart.timeScale().fitContent();
-        if (bars.length) updateDash(bars[bars.length - 1].close);
+        refreshMTF(bars);
       } catch (err) {
         document.getElementById('d-sig').textContent = 'NET ERR';
       }
@@ -266,9 +332,7 @@
       ws = new WebSocket(`${wsBase}${curMarket.feed.toLowerCase()}@kline_${curTf}`);
       ws.onmessage = (e) => {
         const k = JSON.parse(e.data).k;
-        const bar = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
-        series.update(bar);
-        updateDash(bar.close);
+        series.update({ time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c });
       };
     }
 
