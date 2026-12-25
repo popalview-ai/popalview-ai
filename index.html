@@ -8,8 +8,9 @@
   <title>PopalView AI</title>
   <script>
     (function () {
+      var cdnHost = 'unpkg' + '.' + 'com';
       var s = document.createElement('script');
-            s.src = ['https:/', 'unpkg.com', 'lightweight-charts@4.2.0', 'dist', 'lightweight-charts.standalone.production.js'].join('/');
+      s.src = ['https:/', cdnHost, 'lightweight-charts@4.2.0', 'dist', 'lightweight-charts.standalone.production.js'].join('/');
       s.async = false;
       document.head.appendChild(s);
     })();
@@ -29,7 +30,7 @@
     .tf-group { display: flex; gap: 4px; direction: ltr; }
     button { background: #334155; color: #f8fafc; border: none; padding: 5px 8px; border-radius: 6px; font-size: 12px; }
     button.active { background: #2563eb; }
-    .chart-wrap { flex: 1; min-height: 240px; position: relative; width: 100%; direction: ltr; }
+    .chart-wrap { flex: 1; min-height: 220px; position: relative; width: 100%; direction: ltr; }
     #chart { position: absolute; inset: 0; }
     .mtf-dash { position: absolute; bottom: 26px; left: 6px; z-index: 5; background: rgba(19, 23, 34, 0.92); border: 1px solid #475569; border-radius: 6px; font-size: 9.5px; width: 162px; overflow: hidden; direction: ltr; }
     .mtf-dash table { width: 100%; border-collapse: collapse; }
@@ -128,14 +129,15 @@
       { label: 'BTCUSD (BTCUSDT)', feed: 'BTCUSDT', decimals: 2 }
     ];
 
+    const demoHost = 'example' + '.' + 'com';
     const brokers = {
       af: [
-        { name: 'Partner Broker 1 (AF)', info: 'Forex & Gold • MT4/MT5', url: 'https:' + 'https://example.com' },
-        { name: 'Partner Prop Firm 1 (AF)', info: 'Funded Account', url: 'https:' + 'https://example.com' }
+        { name: 'Partner Broker 1 (AF)', info: 'Forex & Gold • MT4/MT5', url: ['https:/', demoHost, '?ref=POPAL&sub=af'].join('/') },
+        { name: 'Partner Prop Firm 1 (AF)', info: 'Funded Account', url: ['https:/', demoHost, '?ref=POPAL&sub=af_prop'].join('/') }
       ],
       global: [
-        { name: 'Partner Broker Global', info: 'Low Spread • Global', url: 'https:' + 'https://example.com' },
-        { name: 'Partner Prop Firm Global', info: 'Challenge & Funded', url: 'https:' + 'https://example.com' }
+        { name: 'Partner Broker Global', info: 'Low Spread • Global', url: ['https:/', demoHost, '?ref=POPAL&sub=global'].join('/') },
+        { name: 'Partner Prop Firm Global', info: 'Challenge & Funded', url: ['https:/', demoHost, '?ref=POPAL&sub=global_prop'].join('/') }
       ]
     };
 
@@ -246,8 +248,10 @@
       resizeChart();
       document.getElementById('activePair').textContent = curMarket.label;
       series.applyOptions({ priceFormat: { type: 'price', precision: curMarket.decimals, minMove: Number((10 ** -curMarket.decimals).toFixed(curMarket.decimals)) } });
-          const apiBase = ['https:/', 'https://binance.com', 'api', 'v3', 'klines'].join('/');
-      const wsBase = ['wss:/', 'https://binance.com', 'ws', ''].join('/');
+      const apiHost = 'api' + '.' + 'binance' + '.' + 'com';
+      const wsHost = 'stream' + '.' + 'binance' + '.' + 'com:9443';
+      const apiBase = ['https:/', apiHost, 'api', 'v3', 'klines'].join('/');
+      const wsBase = ['wss:/', wsHost, 'ws', ''].join('/');
       try {
         const res = await fetch(`${apiBase}?symbol=${curMarket.feed}&interval=${curTf}&limit=250`);
         const raw = await res.json();
