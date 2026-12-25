@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>PopalView AI</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    body { background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .brand { font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .brand span { color: #facc15; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #334155; color: #e2e8f0; }
+    .badge.pro { background: #facc15; color: #0f172a; font-weight: bold; }
+    main { flex: 1; position: relative; overflow-y: auto; }
+    .page { display: none; height: 100%; width: 100%; }
+    .page.active { display: flex; flex-direction: column; }
+    .tf-bar { background: #111827; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 4px; border-bottom: 1px solid #1f2937; }
+    .tf-group { display: flex; gap: 4px; }
+    button { background: #334155; color: #f8fafc; border: none; padding: 5px 8px; border-radius: 6px; font-size: 12px; }
+    button.active { background: #2563eb; }
+    .chart-wrap { flex: 1; position: relative; width: 100%; direction: ltr; }
+    #chart { width: 100%; height: 100%; }
+    .mtf-dash { position: absolute; bottom: 26px; left: 6px; z-index: 5; background: rgba(19, 23, 34, 0.92); border: 1px solid #475569; border-radius: 6px; font-size: 10px; width: 168px; overflow: hidden; direction: ltr; }
+    .mtf-dash table { width: 100%; border-collapse: collapse; }
+    .mtf-dash td { padding: 2px 5px; border: 1px solid #334155; }
+    .card-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .sub-tabs { display: flex; gap: 6px; padding: 10px 10px 0; }
+    .sub-tabs button { flex: 1; padding: 8px; }
+    input { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; direction: ltr; }
+    nav { background: #1e293b; border-top: 1px solid #334155; display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 2px; }
+    nav button { background: transparent; color: #94a3b8; font-size: 11px; padding: 6px 2px; border-radius: 6px; }
+    nav button.active { color: #facc15; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">PopalView <span>AI</span></div>
+    <div id="planBadge" class="badge">Free</div>
+  </header>
+
+  <main>
+    <section id="pg-markets" class="page">
+      <div class="card-list" id="marketList"></div>
+    </section>
+
+    <section id="pg-chart" class="page active">
+      <div class="tf-bar">
+        <div id="activePair" style="font-size:12px;font-weight:bold;color:#facc15;direction:ltr;">XAUUSD (PAXG)</div>
+        <div class="tf-group" id="tfButtons">
+          <button data-tf="5m">5m</button>
+          <button data-tf="15m" class="active">15m</button>
+          <button data-tf="30m">30m</button>
+          <button data-tf="1h">1H</button>
+          <button data-tf="4h">4H</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div id="chart"></div>
+        <div class="mtf-dash">
+          <table>
+            <tr style="background:#2962ff;"><td style="color:#fff;font-weight:bold;">PopalView AI</td><td id="d-ai" style="color:#facc15;">AI: --%</td></tr>
+            <tr><td>4H (28/18)</td><td id="d-4h">WAIT</td></tr>
+            <tr><td>1H (22/15)</td><td id="d-1h">WAIT</td></tr>
+            <tr><td>30m (20/12)</td><td id="d-30m">WAIT</td></tr>
+            <tr><td>15m (19/10)</td><td id="d-15m">WAIT</td></tr>
+            <tr><td>5m (14/9)</td><td id="d-5m">WAIT</td></tr>
+            <tr style="background:#020617;"><td>AI SIGNAL</td><td id="d-sig">WAIT</td></tr>
+            <tr><td>ENTRY</td><td id="d-en" style="color:#facc15;">---</td></tr>
+            <tr><td>STOP LOSS</td><td id="d-sl" style="color:#ef4444;">---</td></tr>
+            <tr><td>TP 1</td><td id="d-tp1" style="color:#22c55e;">---</td></tr>
+            <tr><td>TP 2</td><td id="d-tp2" style="color:#10b981;">---</td></tr>
+            <tr><td>ADX POWER</td><td id="d-adx">--</td></tr>
+            <tr><td>SESSION</td><td id="d-sess">--</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pg-signals" class="page">
+      <div class="card-list" id="signalHistory"></div>
+    </section>
+
+    <section id="pg-brokers" class="page">
+      <div class="sub-tabs">
+        <button id="btnAf" class="active" onclick="renderBrokers('af')">افغانستان</button>
+        <button id="btnGl" onclick="renderBrokers('global')">نړیوال</button>
+      </div>
+      <div class="card-list" id="brokerList"></div>
+      <div style="padding:0 12px 12px;font-size:11px;color:#94a3b8;">یادونه: دا لینکونه Affiliate / Partner لینکونه دي. سیګنالونه یوازې د تخنیکي شننې لپاره دي او د ګټې تضمین نه کوي.</div>
+    </section>
+
+    <section id="pg-account" class="page">
+      <div class="card-list">
+        <div class="card" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div style="font-weight:bold;">د Pro / Partner لاسرسي فعالول</div>
+          <div style="font-size:12px;color:#cbd5e1;">که زموږ د بروکر یا فنډ شرکت له لینک څخه مو حساب جوړ کړی، خپل Account ID دلته ثبت کړئ څو ژوندي ENTRY / SL / TP کچې درته خلاصې شي:</div>
+          <input id="partnerIdInput" placeholder="Broker / Prop Account ID" />
+          <button onclick="activatePartner()" style="background:#2563eb;padding:9px;">د ID ثبتول</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="bottomNav">
+    <button data-pg="pg-markets">Markets</button>
+    <button data-pg="pg-chart" class="active">Chart</button>
+    <button data-pg="pg-signals">Signals</button>
+    <button data-pg="pg-brokers">Brokers</button>
+    <button data-pg="pg-account">Account</button>
+  </nav>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+    const markets = [
+      { label: 'XAUUSD (PAXG)', feed: 'PAXGUSDT', decimals: 2 },
+      { label: 'EURUSD (EURUSDT)', feed: 'EURUSDT', decimals: 5 },
+      { label: 'GBPUSD (GBPUSDT)', feed: 'GBPUSDT', decimals: 5 },
+      { label: 'BTCUSD (BTCUSDT)', feed: 'BTCUSDT', decimals: 2 }
+    ];
+
+    const brokers = {
+      af: [
+        { name: 'Partner Broker 1 (AF)', info: 'Forex & Gold • MT4/MT5', url: 'https://example.com' },
+        { name: 'Partner Prop Firm 1 (AF)', info: 'Funded Account', url: 'https://example.com' }
+      ],
+      global: [
+        { name: 'Partner Broker Global', info: 'Low Spread • Global', url: 'https://example.com' },
+        { name: 'Partner Prop Firm Global', info: 'Challenge & Funded', url: 'https://example.com' }
+      ]
+    };
+
+    const historyItems = [
+      { pair: 'XAUUSD • 1H', dir: 'BUY', en: '3634.60', res: 'TP HIT' },
+      { pair: 'EURUSD • 15m', dir: 'BUY', en: '1.07106', res: 'TP1 HIT' }
+    ];
+
+    let curMarket = markets[0];
+    let curTf = '15m';
+    let ws = null;
+    let isPro = Boolean(localStorage.getItem('popalPartnerId'));
+
+    function updateBadge() {
+      const b = document.getElementById('planBadge');
+      b.textContent = isPro ? 'Pro / Partner' : 'Free';
+      b.className = isPro ? 'badge pro' : 'badge';
+    }
+
+    function activatePartner() {
+      const v = document.getElementById('partnerIdInput').value.trim();
+      if (!v) return;
+      localStorage.setItem('popalPartnerId', v);
+      isPro = true;
+      updateBadge();
+      updateDash();
+    }
+
+    function renderMarkets() {
+      document.getElementById('marketList').innerHTML = markets.map((m, i) => `
+        <div class="card" onclick="selectMarket(${i})">
+          <div style="font-weight:bold;direction:ltr;">${m.label}</div>
+          <div style="color:#38bdf8;font-size:12px;">چارټ خلاص کړئ ↗</div>
+        </div>
+      `).join('');
+    }
+
+    function renderBrokers(region) {
+      document.getElementById('btnAf').classList.toggle('active', region === 'af');
+      document.getElementById('btnGl').classList.toggle('active', region === 'global');
+      document.getElementById('brokerList').innerHTML = brokers[region].map(b => `
+        <a class="card" href="${b.url}" target="_blank" rel="noopener" style="color:#fff;text-decoration:none;">
+          <div>
+            <div style="font-weight:bold;">${b.name}</div>
+            <div style="font-size:11px;color:#94a3b8;">${b.info}</div>
+          </div>
+          <div style="color:#facc15;font-size:12px;">Affiliate ↗</div>
+        </a>
+      `).join('');
+    }
+
+    function renderHistory() {
+      document.getElementById('signalHistory').innerHTML = historyItems.map(h => `
+        <div class="card">
+          <div style="direction:ltr;"><strong>${h.pair}</strong> • ${h.dir} @ ${h.en}</div>
+          <div style="color:#22c55e;font-size:12px;font-weight:bold;">${h.res}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateDash(lastClose) {
+      const fmt = (v) => v.toFixed(curMarket.decimals);
+      document.getElementById('d-ai').textContent = isPro ? 'AI: Live' : 'AI: Locked';
+      document.getElementById('d-sess').textContent = 'ASIA/KABUL';
+      if (isPro && lastClose) {
+        document.getElementById('d-en').textContent = fmt(lastClose);
+      } else if (!isPro) {
+        document.getElementById('d-en').textContent = 'PRO';
+        document.getElementById('d-sl').textContent = 'PRO';
+        document.getElementById('d-tp1').textContent = 'PRO';
+        document.getElementById('d-tp2').textContent = 'PRO';
+      }
+    }
+
+    const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+      layout: { background: { color: '#0f172a' }, textColor: '#cbd5e1' },
+      grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+      timeScale: { timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: '#334155' }
+    });
+    const series = chart.addCandlestickSeries({
+      upColor: '#22c55e', downColor: '#ef4444',
+      borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444'
+    });
+
+    async function loadChart() {
+      if (ws) ws.close();
+      document.getElementById('activePair').textContent = curMarket.label;
+      series.applyOptions({ priceFormat: { type: 'price', precision: curMarket.decimals, minMove: Number((10 ** -curMarket.decimals).toFixed(curMarket.decimals)) } });
+      const res = await fetch(`https://binance.com{curMarket.feed}&interval=${curTf}&limit=250`);
+      const raw = await res.json();
+      const bars = raw.map(k => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4] }));
+      series.setData(bars);
+      if (bars.length) updateDash(bars[bars.length - 1].close);
+
+      ws = new WebSocket(`wss://https://binance.com{curMarket.feed.toLowerCase()}@kline_${curTf}`);
+      ws.onmessage = (e) => {
+        const k = JSON.parse(e.data).k;
+        const bar = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
+        series.update(bar);
+        updateDash(bar.close);
+      };
+    }
+
+    function selectMarket(idx) {
+      curMarket = markets[idx];
+      switchPage('pg-chart');
+      loadChart();
+    }
+
+    function switchPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === id));
+      document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.pg === id));
+      if (id === 'pg-chart') {
+        const el = document.getElementById('chart');
+        chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
+      }
+    }
+
+    document.getElementById('bottomNav').addEventListener('click', (e) => {
+      if (e.target.dataset.pg) switchPage(e.target.dataset.pg);
+    });
+    document.getElementById('tfButtons').addEventListener('click', (e) => {
+      if (!e.target.dataset.tf) return;
+      curTf = e.target.dataset.tf;
+      document.querySelectorAll('#tfButtons button').forEach(b => b.classList.toggle('active', b === e.target));
+      loadChart();
+    });
+    window.addEventListener('resize', () => {
+      const el = document.getElementById('chart');
+      chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
+    });
+
+    updateBadge();
+    renderMarkets();
+    renderBrokers('af');
+    renderHistory();
+    loadChart();
+  </script>
+</body>
+</html>
