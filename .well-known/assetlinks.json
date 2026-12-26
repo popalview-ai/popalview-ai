@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.popalview.ai",
+      "sha256_cert_fingerprints": [
+        "3E:89:FF:7A:BB:1D:8F:19:55:E3:5D:6F:CE:BE:66:58:53:47:D8:79:1F:76:FF:13:78:35:6A:AE:F3:63:9C:D5"
+      ]
+    }
+  }
+]
